@@ -366,7 +366,7 @@
       <div class="proof-inner">
         <div><b>10M+</b><span>transactions/day, Oracle billing services</span></div>
         <div><b>+37% / −12%</b><span>gRPC throughput / P95 latency after tuning</span></div>
-        <div><b>2.3×</b><span>fewer decode steps, adaptive inference runtime</span></div>
+        <div><b>2.09×</b><span>fewer decode steps, adaptive inference runtime</span></div>
         <div><b>4× Blackwell</b><span>RTX PRO 6000 GPUs, FSDP2 + vLLM stack</span></div>
       </div>
     </div>
@@ -444,7 +444,7 @@
             <dt>What I did</dt>
             <dd>Built a decoding runtime that routes between single- and multi-token generation per step, plus the profiling to find where it broke. Batched inference and LLM-as-judge evaluation across 5,000 generations.</dd>
             <dt>Result</dt>
-            <dd><b>2.3× fewer decoding steps</b> and <b>28% lower long-form latency</b> against the single-token baseline. Evaluation time went from <b>90 s to 3.3 s per sample</b> (27×) by batching, which is what made the 5,000-sample sweep feasible at all.</dd>
+            <dd><b>2.09× fewer decoding steps</b> and <b>19% lower long-form latency</b> against the single-token baseline. Evaluation time went from <b>90 s to 3.3 s per sample</b> (27×) by batching, which is what made the 5,000-sample sweep feasible at all.</dd>
           </dl>
           <div class="case-links">
             <a href="https://github.com/Shr3yash/Modality-Aware-KV-Tiering-for-Multimodal-RAG" target="_blank" rel="noopener">Related: KV-cache tiering for multimodal RAG serving (GitHub)</a>
@@ -467,11 +467,11 @@
             <text class="dim" x="480" y="96" text-anchor="middle">reject → 1 token</text>
             <text class="dim" x="14" y="128">relative to single-token baseline (lower is better)</text>
             <text x="14" y="152">decode steps</text>
-            <rect class="bar" x="130" y="142" width="300" height="12"/><rect class="bar hi" x="130" y="142" width="130" height="12"/>
-            <text class="hi" x="268" y="152">0.43× (2.3× fewer)</text>
+            <rect class="bar" x="130" y="142" width="300" height="12"/><rect class="bar hi" x="130" y="142" width="143" height="12"/>
+            <text class="hi" x="281" y="152">0.48× (2.09× fewer)</text>
             <text x="14" y="182">long-form latency</text>
-            <rect class="bar" x="130" y="172" width="300" height="12"/><rect class="bar hi" x="130" y="172" width="216" height="12"/>
-            <text class="hi" x="354" y="182">0.72× (−28%)</text>
+            <rect class="bar" x="130" y="172" width="300" height="12"/><rect class="bar hi" x="130" y="172" width="243" height="12"/>
+            <text class="hi" x="381" y="182">0.81× (−19%)</text>
             <text x="14" y="212">eval time / sample</text>
             <rect class="bar" x="130" y="202" width="300" height="12"/><rect class="bar hi" x="130" y="202" width="11" height="12"/>
             <text class="hi" x="150" y="212">3.3 s vs 90 s (27×, batched)</text>
@@ -540,7 +540,7 @@
     <div class="wrap">
       <div class="section-head reveal">
         <h2>Open source</h2>
-        <p>Upstream fixes in vLLM, verl, SGLang, JAX, and Tunix. Each one links to the pull request.</p>
+        <p>Upstream fixes in vLLM, verl, NeMo RL, SGLang, JAX, Tunix, Grain, and python-chess. Each one links to the pull request.</p>
       </div>
       <div class="log reveal">
         <div class="log-entry">
@@ -558,6 +558,14 @@
           <div class="log-role">
             <ul>
               <li>With FSDP merged LoRA and free_cache_engine, hybrid sleep at level 2 discarded vLLM weights that the PEFT-export sync never refilled, so rollouts turned to garbage with no error. FSDP merged LoRA now sleeps at level 1; Megatron is unchanged. <a href="https://github.com/verl-project/verl/pull/8046" target="_blank" rel="noopener">verl#8046</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="log-entry">
+          <div class="when">NeMo RL</div>
+          <div class="log-role">
+            <ul>
+              <li>The vLLM workers dropped the result of reset_prefix_cache, so every worker returned None and invalidate_kv_cache() ran all() on an empty list and reported success even when the reset failed. The workers now pass the result through, and no reported result counts as a failure. <a href="https://github.com/NVIDIA-NeMo/RL/pull/4647" target="_blank" rel="noopener">nemo-rl#4647</a></li>
             </ul>
           </div>
         </div>
@@ -582,6 +590,22 @@
           <div class="log-role">
             <ul>
               <li>The low_var_kl (Schulman K3) estimator exp(d)-d-1 could round negative in float32 near d=0. Switched to expm1(d)-d, which avoids the cancellation. <a href="https://github.com/google/tunix/pull/2638" target="_blank" rel="noopener">tunix#2638</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="log-entry">
+          <div class="when">Google Grain</div>
+          <div class="log-role">
+            <ul>
+              <li>The stats registry kept a weak reference per iterator, keyed by id(), and never removed dead ones. Once CPython reused an address, a new iterator matched the stale entry and was never registered. Dead refs now remove themselves and no longer compare equal to a live iterator. <a href="https://github.com/google/grain/pull/1429" target="_blank" rel="noopener">grain#1429</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="log-entry">
+          <div class="when">python-chess</div>
+          <div class="log-role">
+            <ul>
+              <li>After an illegal move inside a variation, read_game() ended the variation but never popped its board, so the rest of the mainline was checked against the wrong position and legal moves were dropped; a stray ")" after a mainline error crashed the builder. read_game() now tracks why it is skipping and closes variations correctly. <a href="https://github.com/niklasf/python-chess/pull/1218" target="_blank" rel="noopener">python-chess#1218</a></li>
             </ul>
           </div>
         </div>
