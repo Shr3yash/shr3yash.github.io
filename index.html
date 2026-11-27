@@ -606,6 +606,7 @@
           <div class="log-role">
             <ul>
               <li>After an illegal move inside a variation, read_game() ended the variation but never popped its board, so the rest of the mainline was checked against the wrong position and legal moves were dropped; a stray ")" after a mainline error crashed the builder. read_game() now tracks why it is skipping and closes variations correctly. <a href="https://github.com/niklasf/python-chess/pull/1218" target="_blank" rel="noopener">python-chess#1218</a></li>
+              <li>set_clock and set_emt could emit invalid [%clk 0:00:60] or [%emt 0:59:60] when rounding landed on 60 seconds. Rounding now goes to milliseconds first so those become 0:01:00 and 1:00:00. <a href="https://github.com/niklasf/python-chess/pull/1220" target="_blank" rel="noopener">python-chess#1220</a></li>
             </ul>
           </div>
         </div>
@@ -738,7 +739,7 @@
         <div>
           <div class="edu-card">
             <div class="school">University of Illinois Urbana-Champaign</div>
-            <div class="degree">Master of Computer Science, GPA 4.0/4.0</div>
+            <div class="degree">Master of Computer Science</div>
             <div class="meta"><span>Champaign, IL</span><span>Expected 2027</span></div>
           </div>
           <div class="edu-card">
